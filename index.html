@@ -18,6 +18,7 @@
   .chip.dragging { opacity: 0.5; }
   .ok { border-color: #2e7d32; background: #e8f5e9; }
   .bad { border-color: #c62828; background: #ffebee; }
+  .listen { margin-top: 10px; background: #c9a227; color: #000000; padding: 6px 14px; border: 0; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
   .controls { margin: 20px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   button { background: #1b2a4a; color: #ffffff; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
   button.sec { background: #c9a227; color: #000000; }
@@ -53,6 +54,17 @@
 
   let selectedChip = null;
   const cont = document.getElementById("ejercicios");
+
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.9;
+    const voz = window.speechSynthesis.getVoices().find(v => v.lang.startsWith("en"));
+    if (voz) u.voice = voz;
+    window.speechSynthesis.speak(u);
+  }
 
   function makeChip(word, rowIndex) {
     const chip = document.createElement("div");
@@ -139,12 +151,23 @@
   document.getElementById("btn-check").addEventListener("click", () => {
     let correctas = 0;
     data.forEach((item, i) => {
-      const blank = cont.querySelectorAll(".blank")[i];
+      const row = cont.querySelectorAll(".row")[i];
+      const blank = row.querySelector(".blank");
       const word = blank.dataset.word || "";
       blank.classList.remove("ok", "bad");
+      const viejo = row.querySelector(".listen");
+      if (viejo) viejo.remove();
+
       if (word === item.a) {
         blank.classList.add("ok");
         correctas++;
+        const oracion = item.s.replace("___", item.a);
+        const btn = document.createElement("button");
+        btn.className = "listen";
+        btn.textContent = "🔊 Escuchar oración";
+        btn.addEventListener("click", () => speak(oracion));
+        row.appendChild(btn);
+        speak(oracion);
       } else {
         blank.classList.add("bad");
       }
