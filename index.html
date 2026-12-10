@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ejercicio: completá con el vocabulario</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #000000; max-width: 720px; margin: 0 auto; padding: 24px; }
+  h1 { color: #1b2a4a; border-bottom: 3px solid #c9a227; padding-bottom: 8px; }
+  .intro { color: #333; }
+  .row { background: #f4f6fa; border-left: 5px solid #1b2a4a; border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+  .sentence { font-size: 1.1rem; line-height: 2.2; }
+  .blank { display: inline-block; min-width: 120px; min-height: 34px; border: 2px dashed #c9a227; border-radius: 6px; text-align: center; vertical-align: middle; background: #ffffff; margin: 0 4px; padding: 2px 8px; }
+  .blank.over { background: #fdf6e3; }
+  .bank { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; min-height: 38px; }
+  .chip { background: #1b2a4a; color: #ffffff; padding: 6px 14px; border-radius: 20px; cursor: grab; user-select: none; }
+  .chip.sel { outline: 3px solid #c9a227; }
+  .chip.dragging { opacity: 0.5; }
+  .ok { border-color: #2e7d32; background: #e8f5e9; }
+  .bad { border-color: #c62828; background: #ffebee; }
+  .controls { margin: 20px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { background: #1b2a4a; color: #ffffff; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+  button.sec { background: #c9a227; color: #000000; }
+  #score { font-size: 1.2rem; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Completá con el vocabulario</h1>
+<p class="intro">Arrastrá cada palabra al espacio en blanco. En el celular, tocá una palabra y después el espacio.</p>
+
+<div id="ejercicios"></div>
+
+<div class="controls">
+  <button id="btn-check">Revisar</button>
+  <button class="sec" id="btn-reset">Reiniciar</button>
+  <span id="score"></span>
+</div>
+
+<script>
+  const data = [
+    { s: "Could you ___ us some alternatives?", o: ["send", "think", "schedule"], a: "send" },
+    { s: "Let me ___ about that for a moment.", o: ["think", "through", "thorough"], a: "think" },
+    { s: "We need to ___ the next meeting for Friday.", o: ["schedule", "recap", "echo"], a: "schedule" },
+    { s: "Let's go ___ the contract line by line.", o: ["through", "thorough", "mute"], a: "through" },
+    { s: "Please give us a ___ review of the proposal.", o: ["thorough", "volume", "supplier"], a: "thorough" },
+    { s: "Before we close, let's ___ the main points.", o: ["recap", "interrupt", "mute"], a: "recap" },
+    { s: "Our ___ raised their prices this month.", o: ["supplier", "agenda", "echo"], a: "supplier" },
+    { s: "Could you ___ that last part? The audio cut out.", o: ["repeat", "clarify", "interrupt"], a: "repeat" },
+    { s: "Sorry to ___, but I have a quick question.", o: ["interrupt", "recap", "volume"], a: "interrupt" },
+    { s: "Let's ___ this offline and focus on the agenda.", o: ["take", "keep", "mute"], a: "take" }
+  ];
+
+  let selectedChip = null;
+  const cont = document.getElementById("ejercicios");
+
+  function makeChip(word, rowIndex) {
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = word;
+    chip.draggable = true;
+    chip.dataset.word = word;
+    chip.dataset.row = rowIndex;
+
+    chip.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", word);
+      chip.classList.add("dragging");
+    });
+    chip.addEventListener("dragend", () => chip.classList.remove("dragging"));
+
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip.sel").forEach(c => c.classList.remove("sel"));
+      selectedChip = chip;
+      chip.classList.add("sel");
+    });
+
+    return chip;
+  }
+
+  function placeWord(blank, word, rowIndex) {
+    const bank = document.querySelector(`.bank[data-row="${rowIndex}"]`);
+    if (blank.dataset.word) {
+      bank.appendChild(makeChip(blank.dataset.word, rowIndex));
+    }
+    const chip = [...bank.querySelectorAll(".chip")].find(c => c.dataset.word === word);
+    if (chip) chip.remove();
+
+    blank.textContent = word;
+    blank.dataset.word = word;
+    blank.classList.remove("ok", "bad");
+    selectedChip = null;
+  }
+
+  function build() {
+    cont.innerHTML = "";
+    selectedChip = null;
+    document.getElementById("score").textContent = "";
+
+    data.forEach((item, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const parts = item.s.split("___");
+      const sentence = document.createElement("div");
+      sentence.className = "sentence";
+
+      const blank = document.createElement("span");
+      blank.className = "blank";
+      blank.innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;";
+
+      sentence.append(`${i + 1}. ${parts[0]}`, blank, parts[1] || "");
+
+      const bank = document.createElement("div");
+      bank.className = "bank";
+      bank.dataset.row = i;
+      item.o.forEach(w => bank.appendChild(makeChip(w, i)));
+
+      blank.addEventListener("dragover", e => {
+        e.preventDefault();
+        blank.classList.add("over");
+      });
+      blank.addEventListener("dragleave", () => blank.classList.remove("over"));
+      blank.addEventListener("drop", e => {
+        e.preventDefault();
+        blank.classList.remove("over");
+        placeWord(blank, e.dataTransfer.getData("text/plain"), i);
+      });
+      blank.addEventListener("click", () => {
+        if (selectedChip && selectedChip.dataset.row == i) {
+          placeWord(blank, selectedChip.dataset.word, i);
+        }
+      });
+
+      row.append(sentence, bank);
+      cont.appendChild(row);
+    });
+  }
+
+  document.getElementById("btn-check").addEventListener("click", () => {
+    let correctas = 0;
+    data.forEach((item, i) => {
+      const blank = cont.querySelectorAll(".blank")[i];
+      const word = blank.dataset.word || "";
+      blank.classList.remove("ok", "bad");
+      if (word === item.a) {
+        blank.classList.add("ok");
+        correctas++;
+      } else {
+        blank.classList.add("bad");
+      }
+    });
+    document.getElementById("score").textContent = `Correctas: ${correctas} de ${data.length}`;
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", build);
+
+  build();
+</script>
+</body>
+</html>
